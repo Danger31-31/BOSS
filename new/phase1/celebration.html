@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Celebration</title>
+
+<style>
+body {
+  margin:0;
+  overflow:hidden;
+  background:#000;
+  font-family:sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  color:white;
+}
+
+canvas {
+  position:absolute;
+  inset:0;
+  z-index:1;
+}
+
+/* Cake */
+#cake {
+  position:absolute;
+  top:-300px;
+  display:none;
+  width:200px;
+  height:220px;
+  z-index:2;
+  cursor:pointer;
+  transition:transform .3s ease;
+}
+
+#cake:active {
+  transform:scale(0.95);
+}
+
+.layer {
+  width:140px;
+  height:50px;
+  margin:0 auto;
+  border-radius:15px;
+  background:linear-gradient(to top,#f4c2c2,#f8bcbc);
+  position:relative;
+  box-shadow:0 4px 6px rgba(0,0,0,0.5);
+  margin-bottom:-10px;
+}
+
+.icing {
+  position:absolute;
+  top:-10px;
+  width:100%;
+  height:15px;
+  background:#fff5ee;
+  border-radius:50%;
+}
+
+.candle {
+  width:12px;
+  height:40px;
+  background:yellow;
+  position:absolute;
+  top:-40px;
+  left:50%;
+  transform:translateX(-50%);
+  border-radius:5px;
+  animation:flicker .2s infinite alternate;
+  box-shadow:0 0 12px rgba(255,255,0,.9);
+}
+
+@keyframes flicker {
+  from { transform:translateX(-50%) scaleY(1); }
+  to { transform:translateX(-50%) scaleY(1.3); }
+}
+
+@keyframes drop {
+  0% { top:-300px; }
+  70% { top:50%; }
+  100% { top:50%; }
+}
+
+/* Text centered above cake */
+#skyText {
+  position:absolute;
+  top:calc(50% - 170px);
+  left:50%;
+  transform:translateX(-50%);
+  font-size:3.5rem;
+  display:none;
+  color:gold;
+  text-align:center;
+  text-shadow:0 0 10px orange,0 0 20px red;
+  z-index:2;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="bgMusic" src="voice.mp3" loop></audio>
+<canvas id="fireworks"></canvas>
+
+<div id="cake">
+  <div class="layer"><div class="icing"></div></div>
+  <div class="layer"><div class="icing"></div></div>
+  <div class="layer"><div class="icing"></div></div>
+  <div class="candle"></div>
+</div>
+
+<div id="skyText">Happy Celebration!</div>
+
+<script>
+/* ---------- FIREWORKS ---------- */
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let fireworks = [];
+
+class Firework {
+  constructor(x,y,c){
+    this.p=[];
+    for(let i=0;i<40;i++){
+      let a=Math.random()*Math.PI*2;
+      let s=Math.random()*5+2;
+      this.p.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,a:1});
+    }
+    this.c=c;
+  }
+  u(){
+    this.p.forEach(p=>{
+      p.x+=p.vx;
+      p.y+=p.vy;
+      p.vy+=.05;
+      p.a-=.02;
+    });
+    this.p=this.p.filter(p=>p.a>0);
+  }
+  d(){
+    this.p.forEach(p=>{
+      ctx.fillStyle=`rgba(${this.c},${p.a})`;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,2,0,Math.PI*2);
+      ctx.fill();
+    });
+  }
+}
+
+function loop(){
+  ctx.fillStyle="rgba(0,0,0,.25)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  fireworks.forEach(f=>{f.u();f.d();});
+  fireworks=fireworks.filter(f=>f.p.length);
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ---------- FIREWORK BURST ---------- */
+function fireworkBurst(duration=2000){
+  const colors=["255,0,0","0,255,0","0,0,255","255,255,0","255,0,255"];
+  const i=setInterval(()=>{
+    fireworks.push(new Firework(
+      Math.random()*canvas.width,
+      Math.random()*canvas.height/2,
+      colors[Math.floor(Math.random()*colors.length)]
+    ));
+  },120);
+
+  setTimeout(()=>clearInterval(i),duration);
+}
+
+/* ---------- SEQUENCE ---------- */
+function startSequence(){
+  fireworkBurst(4000); // initial fireworks
+
+  setTimeout(()=>{
+    showCake();
+  },5000);
+}
+
+function showCake(){
+  const cake=document.getElementById("cake");
+  cake.style.display="block";
+  cake.style.animation="drop 2s forwards";
+
+  // when cake finishes dropping
+  setTimeout(()=>{
+    document.getElementById("skyText").style.display="block";
+    fireworkBurst(3000); // 🔥 fireworks again
+  },2000);
+}
+
+/* ---------- CAKE CLICK ---------- */
+document.getElementById("cake").addEventListener("click",()=>{
+  document.body.style.opacity="0";
+  setTimeout(()=>{
+    window.location.href="nextscene.html";
+  },700);
+});
+
+/* ---------- MUSIC ---------- */
+window.addEventListener("load",()=>{
+  const m=document.getElementById("bgMusic");
+  m.volume=0;
+  m.play();
+  let v=0;
+  const f=setInterval(()=>{
+    v+=.05;
+    m.volume=Math.min(v,.8);
+    if(v>=.8) clearInterval(f);
+  },100);
+});
+
+/* ---------- START ---------- */
+startSequence();
+</script>
+
+</body>
+</html>
